@@ -2,9 +2,13 @@
 
 A lightweight native Windows utility for the original Razer Pro Type. Monitor its battery over Bluetooth or the 2.4 GHz receiver (`1532:0249`) and remap keys using an interactive keyboard. It has a normal resizable window and taskbar entry. No account, service, network connection or administrator rights are needed.
 
-The build script produces `dist/arm64/ProTypeLite.exe` for Windows on Arm and `dist/x64/ProTypeLite.exe` for Intel and AMD PCs. Both are unsigned local builds.
+Download **ProTypeLite-Setup.exe** from the [latest release](https://github.com/obayrihan/pro-type-lite/releases/latest). The installer selects the native build for Windows on Arm or Intel and AMD PCs. It installs for your account and adds a Start menu shortcut. Portable ARM64 and x64 executables are also available. The builds are unsigned.
 
-![The live battery display and key editor](preview.png)
+![Pro Type Lite showing the 3D keyboard and saved key mappings](docs/screenshots/key-mappings.png)
+
+| Bluetooth battery status | 2.4 GHz receiver diagnostics |
+| --- | --- |
+| ![Device details showing a Bluetooth battery reading](docs/screenshots/bluetooth-details.png) | ![Device details showing charging status and diagnostics over the receiver](docs/screenshots/receiver-details.png) |
 
 ## Inspect the keyboard
 
@@ -45,3 +49,9 @@ The source uses C++20, Win32, Direct2D, DirectWrite and the Windows HID APIs. Cl
 ```
 
 Use `-CompilerBin` to point to an existing LLVM-MinGW bin directory. Select `-Target arm64` or `-Target x64` to build one version. Use `-Live` to include a real receiver query. Test files and rendered window previews go to `build`. The tests use simulated keystrokes with a mock output and register a Windows hook with no bindings. They never type into other apps or modify your saved mappings.
+
+Build both architectures before compiling the installer with Inno Setup 7.
+
+```powershell
+ISCC.exe installer/ProTypeLite.iss
+```
