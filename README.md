@@ -10,12 +10,6 @@ Download **ProTypeLite-Setup.exe** from the [latest release](https://github.com/
 | --- | --- |
 | ![Device details showing a Bluetooth battery reading](docs/screenshots/bluetooth-details.png) | ![Device details showing charging status and diagnostics over the receiver](docs/screenshots/receiver-details.png) |
 
-## Inspect the keyboard
-
-Scroll over the keyboard to tilt it between 0° and 48°. **Top view** gives a straight overhead view. **3D view** returns to the default 24° view. You can select keys in either view. Some secondary legends hide at steep angles or small window sizes to keep the main labels legible.
-
-Pro Type Lite builds the case, switch housings and sculpted keys as a 3D mesh, then caches the rendered view. The white glow is part of the rendering and does not change the keyboard’s lighting. The model approximates the original US Pro Type from the supplied photos, [Razer’s product photography](https://www.razer.com/mena-en/gaming-keyboards/razer-pro-type) and [RTINGS’ review photos](https://www.rtings.com/keyboard/reviews/razer/pro-type). It does not include the Ultra wrist rest.
-
 ## Remap a key
 
 1. Click the source key, then the destination key. The source turns blue and the destination turns lavender.
