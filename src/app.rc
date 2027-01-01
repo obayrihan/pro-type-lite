@@ -1,0 +1,31 @@
+1 24 "app.manifest"
+101 ICON "pro-type-lite.ico"
+201 RCDATA "Inter/Inter-Regular.ttf"
+202 RCDATA "Inter/Inter-Medium.ttf"
+203 RCDATA "Inter/Inter-SemiBold.ttf"
+204 RCDATA "Inter/LICENSE.txt"
+205 RCDATA "TitilliumWeb/TitilliumWeb-Regular.ttf"
+206 RCDATA "TitilliumWeb/TitilliumWeb-SemiBold.ttf"
+207 RCDATA "TitilliumWeb/OFL.txt"
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Pro Type Lite keyboard utility"
+      VALUE "FileVersion", "1.0.0"
+      VALUE "ProductName", "Pro Type Lite"
+      VALUE "ProductVersion", "1.0.0"
+      VALUE "OriginalFilename", "ProTypeLite.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
