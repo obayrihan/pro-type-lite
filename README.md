@@ -31,7 +31,6 @@ Pro Type Lite checks the receiver identity, HID usage and report length on MI_00
 
 - The low-battery alert flashes the taskbar once on crossing the selected threshold. The default is 15%.
 - **Open at sign-in** is initially off. When enabled it adds a per-user Windows Run entry and starts minimized. Turn it off before moving or deleting the executable.
-- For compatibility with Cosynapse, settings live in `%LOCALAPPDATA%\Cosynapse\settings.txt`. To reset them manually, quit and rename that file.
 - The app uses Segoe UI Variable on Windows 11. Without it, it loads a local `SF-Pro.ttf` beside the executable or in Downloads, then checks installed SF families. The Apple font stays outside the distributed app. The fallback is [Inter](https://github.com/rsms/inter/releases/tag/v4.1), included under the [SIL Open Font License](assets/Inter/LICENSE.txt). Keycap legends use the supplied Titillium Web Regular face, distributed under the [SIL Open Font License](assets/TitilliumWeb/OFL.txt). The title bar and system icons are native Windows elements.
 
 ## Build and verify
