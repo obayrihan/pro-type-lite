@@ -1,4 +1,4 @@
-# Pro Type Lite
+# Pro Type Lite - A Lightweight Synapse Alternative
 
 A lightweight native Windows utility for the original Razer Pro Type. Monitor its battery over Bluetooth or the 2.4 GHz receiver (`1532:0249`) and remap keys using an interactive keyboard. It has a normal resizable window and taskbar entry. No account, service, network connection or administrator rights are needed.
 
