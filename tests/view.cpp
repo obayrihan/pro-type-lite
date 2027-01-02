@@ -62,6 +62,16 @@ int main(int argc,char**) {
             GetLocalTime(&app.device.time);
         }
         snapshot(app,"home.bmp");
+        const auto originalDevice=app.device;
+        app.modal=Modal::Lighting;
+        app.device.state=protype::State::Ready;
+        app.device.bluetooth=false;
+        app.lightDraft=55;
+        snapshot(app,"lighting.bmp");
+        app.device.bluetooth=true;
+        snapshot(app,"lighting-bluetooth.bmp");
+        app.act(Dismiss);
+        app.device=originalDevice;
         app.act(TopView);
         snapshot(app,"top.bmp");
         for(int angle=6;angle<=48;angle+=6) {

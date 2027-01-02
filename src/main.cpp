@@ -3,12 +3,13 @@
 #include <dwmapi.h>
 #include <dbt.h>
 #include <atomic>
+#include <memory>
 
 namespace {
 constexpr wchar_t className[]=L"Cosynapse.Desktop.1";
 constexpr wchar_t runKey[]=L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 constexpr UINT received=WM_APP+10;
-constexpr UINT trayMessage=WM_APP+11, reveal=WM_APP+12;
+constexpr UINT trayMessage=WM_APP+11, reveal=WM_APP+12, lightingReceived=WM_APP+13;
 constexpr UINT pollTimer=1, toastTimer=2, deviceTimer=3, lockTimer=4;
 
 std::wstring startupCommand() {
@@ -39,6 +40,21 @@ DWORD WINAPI queryThread(void* p) {
     GetLocalTime(&pendingReading.time);
     ready.store(true);
     PostMessageW(hwnd,received,0,0);
+    return 0;
+}
+
+protype::LightingResult pendingLighting;
+std::atomic<bool> lightingReady=false;
+struct LightingJob {
+    HWND window;
+    protype::LightingAction action;
+    int brightness;
+};
+DWORD WINAPI lightingThread(void* data) {
+    std::unique_ptr<LightingJob> job(static_cast<LightingJob*>(data));
+    pendingLighting=protype::lighting(job->action,job->brightness);
+    lightingReady.store(true);
+    PostMessageW(job->window,lightingReceived,0,0);
     return 0;
 }
 
@@ -116,6 +132,7 @@ struct App : View {
         repaint();
     }
     void refresh() {
+        if (lightingBusy) { tailPoll=true; return; }
         if (reading) return;
         HANDLE thread=CreateThread(nullptr,0,queryThread,hwnd,0,nullptr);
         if (!thread) {
@@ -124,6 +141,21 @@ struct App : View {
         }
         CloseHandle(thread);
         reading=true;
+        repaint();
+    }
+    void changeLighting(protype::LightingAction action) {
+        if (!lightingAvailable() || reading || lightingBusy) return;
+        auto job=std::make_unique<LightingJob>(LightingJob{hwnd,action,lightDraft});
+        auto* work=job.release();
+        HANDLE thread=CreateThread(nullptr,0,lightingThread,work,0,nullptr);
+        if (!thread) {
+            delete work;
+            lightingStatus=L"Could not start the lighting request.";
+            repaint();
+            return;
+        }
+        CloseHandle(thread);
+        lightingBusy=true;
         repaint();
     }
     void update() {
@@ -272,6 +304,21 @@ struct App : View {
         case AngleView: angle=24; tiltDelta=0; break;
         case Refresh: refresh(); break;
         case Diagnostics: modal=Modal::Details; break;
+        case LightPanel:
+            modal=Modal::Lighting;
+            lightDraft=lightActual=lightEffect=-1;
+            lightingStatus.clear();
+            changeLighting(protype::LightingAction::ReadBrightness);
+            break;
+        case LightDown: lightDraft=lightDraft<0?45:std::max(0,lightDraft-5); break;
+        case LightUp: lightDraft=lightDraft<0?55:std::min(100,lightDraft+5); break;
+        case LightRead: changeLighting(protype::LightingAction::ReadBrightness); break;
+        case LightApply:
+            if (lightDraft>=0) changeLighting(protype::LightingAction::Brightness);
+            break;
+        case LightOff: changeLighting(protype::LightingAction::Off); break;
+        case LightStatic: changeLighting(protype::LightingAction::Static); break;
+        case LightBreathing: changeLighting(protype::LightingAction::Breathing); break;
         case Settings:
             startWithWindows=startupEnabled();
             modal=Modal::Settings;
@@ -343,7 +390,22 @@ struct App : View {
         }
         repaint();
     }
+    void setSlider(int pixelX) {
+        const float x=(pixelX-d.left)/d.scale;
+        for (auto item:controls) {
+            if (item.id!=LightSlider) continue;
+            lightDraft=std::clamp(int(std::lround((x-item.r.x)*100/item.r.w)),0,100);
+            repaint();
+            break;
+        }
+    }
     void keydown(WPARAM code) {
+        if (focus==LightSlider && (code==VK_LEFT || code==VK_RIGHT)) {
+            int value=lightDraft<0?50:lightDraft;
+            lightDraft=std::clamp(value+(code==VK_LEFT?-1:1),0,100);
+            repaint();
+            return;
+        }
         if (code==VK_ESCAPE) {
             if (modal!=Modal::None) act(Dismiss);
             else if (editor) act(Cancel);
@@ -420,6 +482,7 @@ struct App : View {
             }
             break;
         case WM_MOUSEMOVE: {
+            if (pressed==LightSlider) { setSlider(GET_X_LPARAM(l)); return 0; }
             if (!tracking) {
                 TRACKMOUSEEVENT t{sizeof(t),TME_LEAVE,hwnd,0};
                 tracking=TrackMouseEvent(&t);
@@ -433,12 +496,14 @@ struct App : View {
         case WM_LBUTTONDOWN:
             pressed=hit(GET_X_LPARAM(l),GET_Y_LPARAM(l));
             if (pressed) SetCapture(hwnd);
+            if (pressed==LightSlider) setSlider(GET_X_LPARAM(l));
             return 0;
         case WM_LBUTTONUP: {
             int id=pressed;
             pressed=0;
             if (GetCapture()==hwnd) ReleaseCapture();
-            if (id && hit(GET_X_LPARAM(l),GET_Y_LPARAM(l))==id) act(id);
+            if (id==LightSlider) setSlider(GET_X_LPARAM(l));
+            else if (id && hit(GET_X_LPARAM(l),GET_Y_LPARAM(l))==id) act(id);
             return 0;
         }
         case WM_CAPTURECHANGED: pressed=0; return 0;
@@ -486,8 +551,35 @@ struct App : View {
         case received: {
             if (!reading || !ready.exchange(false)) return 0;
             device=pendingReading;
+            if (!lightingAvailable()) {
+                lightDraft=lightActual=lightEffect=-1;
+                lightingStatus.clear();
+            }
             reading=false;
             update();
+            if (tailPoll) { tailPoll=false; refresh(); }
+            else if (modal==Modal::Lighting && lightingAvailable() && lightDraft<0 && lightingStatus.empty())
+                changeLighting(protype::LightingAction::ReadBrightness);
+            return 0;
+        }
+        case lightingReceived: {
+            if (!lightingBusy || !lightingReady.exchange(false)) return 0;
+            lightingBusy=false;
+            const auto result=pendingLighting;
+            if (result.effect>=0) lightEffect=result.effect;
+            if (result.confirmed) {
+                if (result.brightness>=0) lightDraft=lightActual=result.brightness;
+                switch (result.action) {
+                case protype::LightingAction::ReadBrightness: lightingStatus=L"Current brightness read from the keyboard."; break;
+                case protype::LightingAction::Brightness: lightingStatus=L"Brightness applied."; break;
+                case protype::LightingAction::Off: lightingStatus=L"Backlight off. Raise brightness to turn it on."; break;
+                case protype::LightingAction::Static: lightingStatus=L"Static applied."; break;
+                case protype::LightingAction::Breathing: lightingStatus=L"Breathing applied."; break;
+                }
+            } else {
+                lightingStatus=L"The keyboard did not confirm the command. Wake it and retry.";
+            }
+            repaint();
             if (tailPoll) { tailPoll=false; refresh(); }
             return 0;
         }

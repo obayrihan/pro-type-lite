@@ -15,7 +15,11 @@ MinVersion=10.0.17763
 UninstallDisplayIcon={app}\{#AppExe}
 SetupIconFile=..\build\pro-type-lite.ico
 OutputDir=..\dist
+#ifdef SFProFile
+OutputBaseFilename=ProTypeLite-Setup-SFPro
+#else
 OutputBaseFilename=ProTypeLite-Setup
+#endif
 Compression=lzma2
 SolidCompression=yes
 
@@ -24,6 +28,10 @@ Source: "..\dist\arm64\{#AppExe}"; DestDir: "{app}"; Check: IsArm64; Flags: igno
 Source: "..\dist\x64\{#AppExe}"; DestDir: "{app}"; Check: not IsArm64; Flags: ignoreversion
 Source: "..\assets\Inter\LICENSE.txt"; DestDir: "{app}"; DestName: "Inter-LICENSE.txt"; Flags: ignoreversion
 Source: "..\assets\TitilliumWeb\OFL.txt"; DestDir: "{app}"; DestName: "TitilliumWeb-OFL.txt"; Flags: ignoreversion
+
+#ifdef SFProFile
+Source: "{#SFProFile}"; DestDir: "{app}"; DestName: "SF-Pro.ttf"; Flags: ignoreversion
+#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked

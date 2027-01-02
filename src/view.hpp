@@ -1,5 +1,5 @@
 #pragma once
-#include "device.hpp"
+#include "lighting.hpp"
 #include "remap.hpp"
 #include "draw.hpp"
 #include "legends.hpp"
@@ -8,9 +8,9 @@ namespace ui {
 enum Action : int {
     None, Refresh, Settings, Diagnostics, Toggle, Add, Cancel, Save, Remove, From, To,
     Previous, Next, Dismiss, Startup, ClearAll, ConfirmClear, DisableKey,
-    TopView, AngleView, ChooseApp, CloseToTray, Threshold=30, Category=100, Key=1000, Edit=2000, Delete=3000, Option=4000
+    TopView, AngleView, ChooseApp, CloseToTray, LightPanel, LightDown, LightUp, LightApply, LightOff, LightStatic, LightBreathing, LightRead, LightSlider, Threshold=40, Category=100, Key=1000, Edit=2000, Delete=3000, Option=4000
 };
-enum class Modal { None, Settings, Details, Source, Target, Clear };
+enum class Modal { None, Settings, Details, Source, Target, Clear, Lighting };
 struct Hit { int id; Rect r; };
 struct View {
     Draw d;
@@ -20,6 +20,10 @@ struct View {
     static constexpr float modelScale=.92f, modelLeft=width*(1-modelScale)/2, modelTop=-.5f;
     protype::Reading device;
     remap::Config config;
+    int lightDraft=-1, lightActual=-1, lightEffect=-1;
+    bool lightingBusy=false;
+    wstring lightingStatus;
+    bool lightingAvailable() const { return device.online() && !device.bluetooth; }
     std::vector<Hit> controls;
     int hot=0, focus=0, page=0, perPage=1, category=keys::Controls;
     int editing=-1, source=0, target=0;
@@ -122,6 +126,7 @@ struct View {
         if (ok && device.charging>=0) power+=wstring(L"  ")+device.powerText();
         if (reading) power=L"Checking battery…";
         d.text(power,{bx+40,38,194,31},14,tint,low?600:400);
+        button(LightPanel,{948,36,34,34},L"",0xe706);
         button(Refresh,{988,36,34,34},L"",0xe72c,false,!reading);
         button(Settings,{1028,36,34,34},L"",0xe713);
     }
@@ -267,6 +272,7 @@ struct View {
             if (device.online()) status+=L"    ·    Last checked "+device.clock();
         }
         else if (id==Settings) status=L"Open preferences";
+        else if (id==LightPanel) status=L"Adjust keyboard lighting";
         else if (id==Toggle) status=L"Enable or pause your mappings on all keyboards.";
         else if (id>=Delete && id<Option) status=L"Remove this mapping";
         const float y=height()-46;

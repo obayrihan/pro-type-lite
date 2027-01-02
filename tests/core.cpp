@@ -1,4 +1,4 @@
-#include "device.hpp"
+#include "lighting.hpp"
 #include "remap.hpp"
 #include <cassert>
 #include <set>
@@ -31,6 +31,20 @@ int main(int argc, char**) {
         interpret(r);
         assert(n ? (r.online() && r.charging==1 && r.level>=0 && r.level<=100) : !r.online());
     }
+    const auto staticRequest=lightingRequest(LightingAction::Static);
+    const auto breathingRequest=lightingRequest(LightingAction::Breathing);
+    const auto halfBrightness=lightingRequest(LightingAction::Brightness,50);
+    const auto offRequest=lightingRequest(LightingAction::Off);
+    assert(staticRequest[2]==0x1f && staticRequest[11]==1 && staticRequest[89]==0xfe);
+    assert(breathingRequest[11]==2 && breathingRequest[89]==0xfd);
+    assert(halfBrightness[11]==127 && halfBrightness[89]==0x73);
+    assert(offRequest[11]==0 && offRequest[89]==0x0c);
+    auto acknowledgement=staticRequest;
+    acknowledgement[1]=2;
+    assert(validLightingReply(staticRequest,acknowledgement));
+    assert(!validLightingReply(breathingRequest,acknowledgement));
+    acknowledgement[89]^=1;
+    assert(!validLightingReply(staticRequest,acknowledgement));
     std::set<int> ids;
     for (auto& k: keys::all) {
         assert(k.code>=0 && k.code<keys::Blocked && ids.insert(k.code).second);

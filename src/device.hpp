@@ -104,8 +104,8 @@ inline bool query(HANDLE device, Query cmd, Packet& reply, DWORD& error) {
     return true; // Transport succeeded. The decoder will report an invalid packet.
 }
 
-inline Reading readReceiver() {
-    Reading r;
+template<class Visitor>
+inline void visitReceiver(Reading& r, Visitor visit) {
     r.state = State::Absent;
     GUID hid{};
     HidD_GetHidGuid(&hid);
@@ -113,12 +113,12 @@ inline Reading readReceiver() {
     constexpr auto present = CM_GET_DEVICE_INTERFACE_LIST_PRESENT;
     if (CM_Get_Device_Interface_List_SizeW(&count, &hid, nullptr, present) != CR_SUCCESS || !count) {
         r.state = State::Access;
-        return r;
+        return;
     }
     std::vector<wchar_t> paths(count);
     if (CM_Get_Device_Interface_ListW(&hid, nullptr, paths.data(), count, present) != CR_SUCCESS) {
         r.state = State::Access;
-        return r;
+        return;
     }
     for (auto path = paths.data(); *path; path += wcslen(path) + 1) {
         _wcslwr_s(path, wcslen(path) + 1);
@@ -141,20 +141,31 @@ inline Reading readReceiver() {
             HidD_FreePreparsedData(data);
             if (result == HIDP_STATUS_SUCCESS && caps.UsagePage == 1 && caps.Usage == 2
                 && caps.FeatureReportByteLength == Packet{}.size()) {
-                if (query(h, Query::Level, r.battery, r.error)) {
-                    if (valid(r.battery, Query::Level) && r.battery[10])
-                        query(h, Query::Charging, r.power, r.error);
-                    interpret(r);
-                } else {
-                    r.state = State::Access;
-                }
+                const bool done = visit(h);
+                CloseHandle(h);
+                if (done) return;
+                continue;
             }
         }
         CloseHandle(h);
-        if (r.online()) break;
     }
+}
+
+inline Reading readReceiver() {
+    Reading r;
+    visitReceiver(r, [&](HANDLE h) {
+        if (query(h, Query::Level, r.battery, r.error)) {
+            if (valid(r.battery, Query::Level) && r.battery[10])
+                query(h, Query::Charging, r.power, r.error);
+            interpret(r);
+        } else {
+            r.state = State::Access;
+        }
+        return r.online();
+    });
     return r;
 }
+
 
 // Over Bluetooth, Windows already reads the battery level and stores it on the
 // paired device. The charging state is not available there.

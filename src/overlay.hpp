@@ -6,11 +6,11 @@ inline void View::overlay() {
     const bool pick=modal==Modal::Source || modal==Modal::Target;
     const bool clear=modal==Modal::Clear;
     const float w=pick?826.f:610.f;
-    const float h=pick?546.f:clear?212.f:modal==Modal::Details?482.f:474.f;
+    const float h=pick?546.f:clear?212.f:modal==Modal::Details?482.f:modal==Modal::Lighting?386.f:474.f;
     const Rect box{(width-w)/2,(height()-h)/2,w,h};
     const float x=box.x+28, y=box.y, right=box.x+w-28;
     d.panel(box,sheetRadius,true);
-    wstring title=modal==Modal::Details?L"Device details":modal==Modal::Settings?L"Preferences":
+    wstring title=modal==Modal::Details?L"Device details":modal==Modal::Settings?L"Preferences":modal==Modal::Lighting?L"Keyboard lighting":
         clear?L"Remove all mappings?":modal==Modal::Source?L"Choose a source key":L"Choose a destination";
     d.text(title,{x,y+17,505,42},23,ink,600);
     closeButton(right-31,y+22);
@@ -40,6 +40,34 @@ inline void View::overlay() {
         d.text(L"Saved mappings",{x,y+382,315,30},16,ink,600);
         d.text(L"Stored only on this PC.",{x,y+409,310,25},14,muted);
         button(ClearAll,{right-153,y+393,153,41},L"Remove all",0xe74d,false,!config.rules.empty(),true);
+    } else if (modal==Modal::Lighting) {
+        const bool available=lightingAvailable();
+        const bool canWrite=available && !lightingBusy && !reading;
+        d.text(L"Brightness",{x,y+90,269,29},16,ink,600);
+        const auto level=lightDraft<0 ? wstring(L"—") : std::to_wstring(lightDraft)+L"%";
+        button(LightDown,{x,y+129,40,36},L"−",0,false,canWrite && lightDraft!=0);
+        d.text(level,{x+43,y+129,65,36},15,ink,600,Center);
+        button(LightUp,{x+111,y+129,40,36},L"+",0,false,canWrite && lightDraft!=100);
+        button(LightApply,{x+168,y+129,91,36},L"Apply",0,true,canWrite && lightDraft>=0);
+        Rect slider{x+280,y+129,156,36};
+        if (canWrite) controls.push_back({LightSlider,slider});
+        const float barY=slider.y+18;
+        d.box({slider.x,barY-2,slider.w,4},2,stroke);
+        if (lightDraft>=0) {
+            const float fill=slider.w*lightDraft/100.f;
+            if (fill>0) d.box({slider.x,barY-2,fill,4},2,accent);
+            d.circle(slider.x+fill,barY,6.6f,ink);
+        }
+        button(LightRead,{right-97,y+129,97,36},L"Read",0,false,canWrite);
+        d.line(x,y+187,right,y+187,stroke);
+        d.text(L"White backlight",{x,y+199,480,28},16,ink,600);
+        button(LightOff,{x,y+238,92,38},L"Off",0,lightActual==0,canWrite);
+        button(LightStatic,{x+104,y+238,116,38},L"Static",0,lightActual>0 && lightEffect==1,canWrite);
+        button(LightBreathing,{x+232,y+238,126,38},L"Breathing",0,lightActual>0 && lightEffect==2,canWrite);
+        const wstring status=!available ? L"Connect the keyboard in 2.4 GHz mode to adjust lighting."
+            : lightingBusy ? L"Waiting for the keyboard…" : lightingStatus;
+        d.text(status,{x,y+288,550,34},14,muted);
+        d.text(L"Fn + F11 / F12 adjusts brightness on the keyboard.",{x,y+326,550,26},13,muted);
     } else if (modal==Modal::Details) {
         auto row=[&](float offset,const wchar_t* name,const wstring& value,Color color=ink,bool fixed=false) {
             d.text(name,{x,y+offset,164,29},14,muted);
