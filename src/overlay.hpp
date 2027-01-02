@@ -87,7 +87,7 @@ inline void View::overlay() {
             row(320,L"Power  ·  07 84",protype::summary(device.power,protype::Query::Charging),muted,true);
             d.text(L"Replies show the header, two data bytes and checksum.",{x,y+359,550,22},13,muted);
         }
-        d.text(wstring(L"Pro Type Lite 1.0   ·   ")+d.familyName()+L"   ·   Updates every minute",
+        d.text(wstring(L"Pro Type Lite 1.1   ·   ")+d.familyName()+L"   ·   Updates every minute",
                {x,y+408,387,45},13,muted);
         button(Refresh,{right-155,y+410,155,41},reading?L"Checking…":L"Refresh",0xe72c,true,!reading);
     } else if (pick) {

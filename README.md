@@ -2,7 +2,7 @@
 
 A lightweight native Windows utility for the original Razer Pro Type. Monitor its battery over Bluetooth or the 2.4 GHz receiver (`1532:0249`) and remap keys using an interactive keyboard. Adjust the white backlight over the 2.4 GHz receiver. It has a normal resizable window and taskbar entry. No account, service, network connection or administrator rights are needed.
 
-Download **ProTypeLite-Setup.exe** from the [latest release](https://github.com/obayrihan/pro-type-lite/releases/latest). The installer selects the native build for Windows on Arm or Intel and AMD PCs. It installs for your account and adds a Start menu shortcut. Portable ARM64 and x64 executables are also available. The builds are unsigned. The lighting controls are currently available by building from the main branch.
+Download **ProTypeLite-Setup.exe** from the [latest release](https://github.com/obayrihan/pro-type-lite/releases/latest). The installer selects the native build for Windows on Arm or Intel and AMD PCs. It installs for your account and adds a Start menu shortcut. Portable ARM64 and x64 executables are also available. The builds are unsigned. Lighting controls are included starting with v1.1.0.
 
 ![Pro Type Lite showing the 3D keyboard and saved key mappings](docs/screenshots/key-mappings.png)
 
